@@ -64,6 +64,7 @@ All text the players see is in **Danish**. Keep it that way.
 | `Tracking.lua` | Automatic tracking switch (herbs / minerals / humanoids) every 5 sec (see below). |
 | `Bindings.xml` | Key bindings "Mål lederens mål" (`CLICK GnistAssistButton:LeftButton`) and "Skift sporing til/fra" (`GNISTIFY_TRACKING`, calls `Gnistify_ToggleTracking`). Loaded by the client from the addon folder; **not** listed in the `.toc`. |
 | `dexter.mp3`, `fire.mp3` | Title sounds for the PvP leaderboard (quieter copies; originals in `art/sounds/`). |
+| `dings/*.mp3` | Friends' own recorded ding sounds (~10 sec), mapped to characters in `FRIEND_DINGS` in `Gnistify.lua`. |
 | `sound.mp3` | The user's own ~1 sec sound, played via `PlaySoundFile` whenever a guild kill is shown (setting `killSound`). |
 | `emojis/gnist.tga` | 64×64 32-bit uncompressed TGA spark (yellow/orange, drawn with a small Python script). |
 | `icon.tga` | 128×128 32-bit uncompressed TGA of the round emblem (source `art/emblem.webp`). Used for the minimap button (`SetTexCoord` trims the spike tips), `## IconTexture` in the `.toc` (addon list) and the settings window titles. Chat lines (kills, duels, leaderboard, `:gnist:`) keep the small spark, since the emblem is mush at font size. Rebuild with `magick art/emblem.webp -filter Lanczos -resize 128x128 -unsharp 0x0.6 -define tga:image-origin=TopLeft -type TrueColorAlpha -depth 8 -compress None icon.tga`. |
@@ -100,9 +101,20 @@ celebrated (the `announced` table), so the same ding never shows twice.
      with stale levels then, which used to cause false dings at login. `DING:`
      messages from addon users are always trusted.
 
-The celebration plays sound `888` (the LEVELUP sound) unless the levelling player is
-you, because the game already plays it for you. It also prints a coloured line in the
-chat frame and shows a raid-warning style banner.
+The celebration plays the friend's own recorded ding if the character is in
+`FRIEND_DINGS` (lower-case "first surname" → `dings/<friend>.mp3`; also for yourself,
+on top of the game's ding). Everyone else gets sound `888` (the LEVELUP sound), except
+you, because the game already plays it for you. The recordings' originals (`.m4a`) are
+in `art/sounds/dings/`. The mp3s are compressed and limited to about -8 LUFS (the user
+found -14 too quiet in-game). Convert new ones the same way:
+`ffmpeg -i in.m4a -map 0:a -af "acompressor=threshold=-24dB:ratio=4:attack=5:release=120:makeup=4,volume=14dB,alimiter=limit=0.9:attack=2:release=60:level=false,aresample=44100" -map_metadata -1 -ac 2 -codec:a libmp3lame -b:a 128k dings/<friend>.mp3`.
+The celebration also prints a coloured line in the chat frame and shows a raid-warning
+style banner.
+
+If a ding can't be heard (`sound` off, the `Sound_EnableAllSound` CVar off, or
+`Sound_MasterVolume` 0), nothing plays and a hint saying what to turn on is printed once
+per session (`MutedReason`). Ding sounds use the Master channel, so the SFX toggle
+doesn't matter.
 
 **Never change the addon prefix `GnistDing`.** Friends running older versions
 (previously called GnistDingdong) depend on it.

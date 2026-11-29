@@ -135,9 +135,64 @@ ns.PREFIX, ns.Short, ns.Print, ns.Readable, ns.SendAddon =
 ns.FullName, ns.Me, ns.IS_FOREVER, ns.Fill, ns.Pick = FullName, Me, IS_FOREVER, Fill, Pick
 ns.SendGuild = SendGuild
 
-local function PlayDing()
-    if GnistifyDB.sound then
-        PlaySound(DING_SOUND, "Master")
+-- Friends' own recorded dings, by character ("First Surname", lower case).
+-- Everyone else gets the classic LEVELUP sound.
+local DING_DIR = "Interface\\AddOns\\Gnistify\\dings\\"
+local FRIEND_DINGS = {
+    ["prebens lillebror"]  = "jakob",
+    ["laser kitty"]        = "jakob",
+    ["vilde jägersdottir"] = "nick",
+    ["sisu incarnate"]     = "janette",
+    ["torben tryllemand"]  = "jannik",
+    ["frosbe echoshot"]    = "frederik",
+    ["kenny kampmand"]     = "niko",
+    ["xinaria brightmoon"] = "agnete",
+    ["mirakel mogens"]     = "hjalte",
+    ["mink jageren"]       = "lucas",
+}
+
+local function FriendDing(name)
+    return name and FRIEND_DINGS[name:lower()]
+end
+
+local function CVar(name)
+    local get = (C_CVar and C_CVar.GetCVar) or GetCVar
+    if not get then return nil end
+    local ok, v = pcall(get, name)
+    return ok and Readable(v) or nil
+end
+
+-- Why a ding can't be heard, or nil. Gnistify plays on the Master channel, so
+-- only "Enable Sound" and the master volume matter (not the SFX/music toggles).
+local function MutedReason()
+    if not GnistifyDB.sound then
+        return "Gnistify-lyden er slået fra. Skriv |cffffd100/gnist lyd|r for at slå den til."
+    end
+    if CVar("Sound_EnableAllSound") == "0" then
+        return "Spillets lyd er slået fra. Slå \"Enable Sound\" til under Options → Audio."
+    end
+    if tonumber(CVar("Sound_MasterVolume") or "") == 0 then
+        return "Master Volume står på 0. Skru op for den under Options → Audio."
+    end
+end
+
+local mutedHinted = false       -- the hint is shown once per session
+
+local function PlayDing(name)
+    local reason = MutedReason()
+    if reason then
+        if not mutedHinted then
+            mutedHinted = true
+            Print("Du gik glip af ding-lyden! " .. reason)
+        end
+        return
+    end
+    local friend = FriendDing(name)
+    if friend and PlaySoundFile then
+        if PlaySoundFile(DING_DIR .. friend .. ".mp3", "Master") then return end
+    end
+    if name ~= Me() then
+        PlaySound(DING_SOUND, "Master")   -- the game already dings for yourself
     end
 end
 
@@ -162,9 +217,7 @@ local function Celebrate(name, level)
     knownLevels[name] = math.max(knownLevels[name] or 0, level)
     if not GnistifyDB.dings then return end
 
-    if name ~= Me() then
-        PlayDing()               -- the game already dings for yourself
-    end
+    PlayDing(name)
     local template = Pick(DING_MSGS)
     Print(DingText(template, name, level, true))
     if RaidNotice_AddMessage and RaidWarningFrame and GnistifyDB.banner then
@@ -343,6 +396,48 @@ SlashCmdList.GNISTIFY = function(input)
         local big = rest:lower() == "stor"
         ns.PlayCrownSound(big and "big" or "small")
         Print(big and "fire.mp3" or "dexter.mp3")
+    elseif cmd == "dingtest" then
+        -- Local preview of a whole ding: chat line, banner, sound or muted hint.
+        local arg = rest:lower()
+        local who = FRIEND_DINGS[arg] and arg
+        if not who then
+            for char, v in pairs(FRIEND_DINGS) do
+                if v == arg then who = char break end
+            end
+        end
+        if not who and (arg == "" or arg == "klassisk") then who = "en gnist" end
+        if who then
+            local name = who:gsub("^%l", string.upper):gsub("(%s)(%l)", function(s, c)
+                return s .. c:upper()
+            end)
+            local level = (tonumber(Readable(UnitLevel("player"))) or 59) + 1
+            local template = Pick(DING_MSGS)
+            Print("(test) " .. DingText(template, name, level, true))
+            if RaidNotice_AddMessage and RaidWarningFrame and db.banner then
+                RaidNotice_AddMessage(RaidWarningFrame, DingText(template, name, level),
+                    ChatTypeInfo["GUILD"])
+            end
+            local reason = MutedReason()
+            local friend = FriendDing(name)
+            if reason then
+                Print("Du ville ikke høre ding-lyden! " .. reason)
+            elseif friend then
+                local ok = PlaySoundFile(DING_DIR .. friend .. ".mp3", "Master")
+                Print("Lyd: dings\\" .. friend .. ".mp3 "
+                    .. (ok and "|cff00ff00spiller|r"
+                        or "|cffff0000kunne ikke afspilles (genstart WoW helt)|r"))
+            else
+                PlaySound(DING_SOUND, "Master")
+            end
+        else
+            local names = {}
+            for _, v in pairs(FRIEND_DINGS) do names[v] = true end
+            local list = {}
+            for v in pairs(names) do list[#list + 1] = v end
+            table.sort(list)
+            Print("Kender ikke '" .. rest .. "'. Prøv: " .. table.concat(list, ", ")
+                .. ", et karakternavn eller klassisk")
+        end
     elseif cmd == "startfire" then
         ns.PlayCrownSound("big")
         if IsInGuild() then SendAddon("GNISTREGN") end
