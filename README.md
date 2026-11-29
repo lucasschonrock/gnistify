@@ -21,6 +21,7 @@
 | 🎯 **Leder i BG** | Én tast tager shot callerens mål |
 | 🎣 **Fiskeri** | Sjældne fangster, skill-dings og et højere plask |
 | 💜 **Episk loot** | Alle ser det, når nogen looter lilla eller orange |
+| 🏹 **HAIYAA!** | Hele guilden får besked, når en hunter løber tør for pile eller kugler |
 | 📅 **Streaks** | Dage i træk du har logget ind |
 | 🛠️ **Professioner** | Slå op, hvem der kan hvad |
 | 🗺️ **Gnister i zonen** | Se, hvem fra guilden der er i samme zone |

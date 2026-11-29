@@ -286,6 +286,9 @@ f:SetScript("OnEvent", function(_, event, ...)
         if db.lootSound == nil then db.lootSound = true end
         if db.lootBanner == nil then db.lootBanner = true end
         if db.lootSend == nil then db.lootSend = true end
+        if db.ammo == nil then db.ammo = true end
+        if db.ammoSound == nil then db.ammoSound = true end
+        if db.ammoSend == nil then db.ammoSend = true end
         for _, k in ipairs({ "nordvest", "nordvestSound", "nordvestBanner", "nordvestMarks",
             "nordvestSend", "nordvestGuildChat" }) do
             if db[k] == nil then db[k] = true end
@@ -438,6 +441,8 @@ SlashCmdList.GNISTIFY = function(input)
             Print("Kender ikke '" .. rest .. "'. Prøv: " .. table.concat(list, ", ")
                 .. ", et karakternavn eller klassisk")
         end
+    elseif cmd == "haiyaa" then
+        if ns.AmmoTest then ns.AmmoTest() end
     elseif cmd == "startfire" then
         ns.PlayCrownSound("big")
         if IsInGuild() then SendAddon("GNISTREGN") end

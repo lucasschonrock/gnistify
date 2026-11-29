@@ -58,6 +58,7 @@ All text the players see is in **Danish**. Keep it that way.
 | `Streaks.lua` | Login streaks (see below). |
 | `Professions.lua` | Shares my professions and skill levels with the guild and answers `/gnist prof` (see below). |
 | `Loot.lua` | Epic and legendary loot shout-out (see below). |
+| `Ammo.lua` | "HAIYAA!" when a hunter runs out of ammo (see below). |
 | `Caller.lua` | Battleground shot caller ("leder") and the assist button (see below). |
 | `Zones.lua` | Zone presence: one chat line with the online guildies in the zone you just entered (see below). Setting `zonePresence`. |
 | `Nordvest.lua` | Nordvestlisten, the guild's kill-on-sight list (see below). |
@@ -65,6 +66,7 @@ All text the players see is in **Danish**. Keep it that way.
 | `Bindings.xml` | Key bindings "Mål lederens mål" (`CLICK GnistAssistButton:LeftButton`) and "Skift sporing til/fra" (`GNISTIFY_TRACKING`, calls `Gnistify_ToggleTracking`). Loaded by the client from the addon folder; **not** listed in the `.toc`. |
 | `dexter.mp3`, `fire.mp3` | Title sounds for the PvP leaderboard (quieter copies; originals in `art/sounds/`). |
 | `dings/*.mp3` | Friends' own recorded ding sounds (~10 sec), mapped to characters in `FRIEND_DINGS` in `Gnistify.lua`. |
+| `haiyaa.mp3` | The user's ~1.6 sec sound for a hunter running out of ammo (setting `ammoSound`). Already about -8 LUFS. |
 | `sound.mp3` | The user's own ~1 sec sound, played via `PlaySoundFile` whenever a guild kill is shown (setting `killSound`). |
 | `emojis/gnist.tga` | 64×64 32-bit uncompressed TGA spark (yellow/orange, drawn with a small Python script). |
 | `icon.tga` | 128×128 32-bit uncompressed TGA of the round emblem (source `art/emblem.webp`). Used for the minimap button (`SetTexCoord` trims the spike tips), `## IconTexture` in the `.toc` (addon list) and the settings window titles. Chat lines (kills, duels, leaderboard, `:gnist:`) keep the small spark, since the emblem is mush at font size. Rebuild with `magick art/emblem.webp -filter Lanczos -resize 128x128 -unsharp 0x0.6 -define tga:image-origin=TopLeft -type TrueColorAlpha -depth 8 -compress None icon.tga`. |
@@ -390,6 +392,30 @@ banner uses `LOOT_BANNERS` / `LEGENDARY_BANNERS`. Settings `loot` (show), `lootS
   kept (for random suffixes) if it is one plain item link for the same ID whose name
   starts with the real name, and it gets the real colour (`SafeLink`).
 
+## Out of ammo (`Ammo.lua`)
+
+When a hunter with the addon runs out of arrows or bullets, every Gnistify user sees a
+random line from `AMMO_MSGS` (`{name}`, `{ammo}` = pile/kugler/ammo, `{zone}`) in their
+own chat window and hears `haiyaa.mp3` on the Master channel. Settings `ammo` (show),
+`ammoSound`, `ammoSend` (share mine).
+
+- **Detection** (hunters only, `UnitClass` file `HUNTER`), counted like the Hunter Ammo
+  Forever addon (works on Forever): the ranged weapon gives the kind (item class 2:
+  subclass 2 bow / 18 crossbow = arrows, 3 gun = bullets; else the equipped ammo's kind),
+  and the count is the larger of the ammo slot (`GetInventoryItemCount("player", 0)`, which
+  only points at a bag stack) and all ammo of that kind in bags 0..4. Taking ammo out of
+  the slot by hand leaves it in the bags, so it isn't "out". It's announced when that count
+  falls from 1..`MAX_LAST` (5) to 0 (banking/selling a big stack jumps and is ignored).
+  Checked on `UNIT_INVENTORY_CHANGED`, `BAG_UPDATE_DELAYED`, `PLAYER_EQUIPMENT_CHANGED`;
+  ignored for `GRACE` (5 sec) after a loading screen, when bags may be incomplete. Fallback:
+  an "out of ammo" `UI_ERROR_MESSAGE` (the game's globals if they exist, else English text)
+  while the count is 0.
+- **Kind:** arrow (projectile class 6, subclass 2) or bullet (subclass 3).
+- **Once:** announced again only after the hunter has ammo, and at most once per
+  `COOLDOWN` (60 sec). Receivers show each hunter at most once per 60 sec too.
+- **Message** on `GnistDing` to `GUILD`: `AMMO;kind;zone` (`kind` = `arrow`, `bullet` or
+  empty). Only the hunter sends; receivers ignore their own echo. Append fields only.
+
 ## Shot caller (`Caller.lua`)
 
 For battlegrounds: the group picks one shot caller ("leder"), and everyone presses one
@@ -511,7 +537,7 @@ Settings are stored in the `GnistifyDB` saved variable, and all of them except `
 guild's kills), `killSound` (play `sound.mp3` on a kill), `killBanner` (show kills as a raid-warning banner too), `killsSend` (send my own kills to the guild), `minimapIcon` (the minimap button), `crownSound` (sound for a new leaderboard #1), `eliteFrames` (elite dragon on leaders' portraits), `emojis`, `callerFrame` (open the leader
 window by itself in BGs, arenas and dungeons), `callerFollow` (follow a caller picked by others), `callerSound`
 (ping when the caller changes target, default off), `fishing`, `fishingSound`, `fishingBanner`,
-`fishingSend`, `fishingSplash`, `streaks` (celebrate login streaks), `profShare` (share my professions), `zonePresence` (list guildies in the zone I enter), `loot`, `lootSound`, `lootBanner`, `lootSend`, `duels` (show guild duels in chat), `tracking`, `trackHerbs`, `trackMinerals`, `trackHumanoids`, `trackQuiet`, `trackOnlyMoving` (tracking switch), `nordvest`, `nordvestSound`,
+`fishingSend`, `fishingSplash`, `streaks` (celebrate login streaks), `profShare` (share my professions), `zonePresence` (list guildies in the zone I enter), `loot`, `lootSound`, `lootBanner`, `lootSend`, `ammo`, `ammoSound`, `ammoSend` (hunter out of ammo), `duels` (show guild duels in chat), `tracking`, `trackHerbs`, `trackMinerals`, `trackHumanoids`, `trackQuiet`, `trackOnlyMoving` (tracking switch), `nordvest`, `nordvestSound`,
 `nordvestBanner`, `nordvestMarks`, `nordvestSend`, `nordvestGuildChat` (Nordvestlisten).
 
 | Command | Effect |

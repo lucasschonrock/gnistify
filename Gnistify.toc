@@ -18,6 +18,7 @@ Fishing.lua
 Streaks.lua
 Professions.lua
 Loot.lua
+Ammo.lua
 Caller.lua
 Zones.lua
 Tracking.lua
