@@ -141,7 +141,9 @@ local DING_DIR = "Interface\\AddOns\\Gnistify\\dings\\"
 local FRIEND_DINGS = {
     ["prebens lillebror"]  = "jakob",
     ["laser kitty"]        = "jakob",
+    ["skygge danser"]      = "jakob",
     ["vilde jägersdottir"] = "nick",
+    ["chad sunbringer"]    = "nick",
     ["sisu incarnate"]     = "janette",
     ["torben tryllemand"]  = "jannik",
     ["frosbe echoshot"]    = "frederik",
@@ -149,6 +151,7 @@ local FRIEND_DINGS = {
     ["xinaria brightmoon"] = "agnete",
     ["mirakel mogens"]     = "hjalte",
     ["mink jageren"]       = "lucas",
+    ["danernes håb"]       = "lucas",
 }
 
 local function FriendDing(name)
